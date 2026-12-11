@@ -36,6 +36,7 @@
     <input id="msg" type="text" value="Check trust for this peer agent site">
     <button id="ask">Ask</button>
     <button id="run" class="secondary">Run peer front agent (asks consent)</button>
+    <button id="bad" class="secondary">Try the broken peer</button>
     <p class="muted">This site publishes its own <a href="./agent-manifest.json" style="color:#93c5fd">agent-manifest.json</a> and <a href="./network.json" style="color:#93c5fd">network.json</a> — other agent sites can discover and run this network the same way.</p>
   </div>
 
@@ -100,6 +101,10 @@ async function handle(runPeer) {
 
 document.getElementById("ask").addEventListener("click", () => handle(false));
 document.getElementById("run").addEventListener("click", () => handle(true));
+document.getElementById("bad").addEventListener("click", () => {
+  document.getElementById("peer").value = "./fixtures/peer-bad-manifest.json";
+  handle(false);
+});
 document.getElementById("byok").addEventListener("click", () => {
   const endpoint = document.getElementById("endpoint").value.trim();
   const apiKey = document.getElementById("key").value.trim();

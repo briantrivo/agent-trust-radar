@@ -262,7 +262,7 @@ export class ByokRouter {
 // ---------------------------------------------------------------------------
 
 export class AgentRuntime {
-  constructor(network, { router = new MockRouter(), limits = DEFAULT_LIMITS, fetchImpl = fetch } = {}) {
+  constructor(network, { router = new MockRouter(), limits = DEFAULT_LIMITS, fetchImpl = (...args) => fetch(...args) } = {}) {
     const validation = validateNetwork(network);
     if (!validation.valid) {
       throw new Error(`refusing to run an invalid network: ${validation.errors.join("; ")}`);

@@ -1,0 +1,1 @@
+{"metadata":{"description":"A sloppy peer network used to prove validation catches real problems."},"tools":[{"function":{"description":"Does things"},"name":"helper","tools":["ghost_agent",{"tools":["everything"]}]},{"function":{"description":"Duplicate name on purpose"},"name":"helper"}]}

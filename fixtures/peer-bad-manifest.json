@@ -1,0 +1,1 @@
+{"networks":[{"description":"Does things, somehow.","front_agent":"missing_agent","name":"sloppy","network_url":"./peer-bad-network.json"}],"site":{"description":"An intentionally broken peer used to prove validation catches real problems.","name":"Sloppy Peer — Broken Demo"}}
