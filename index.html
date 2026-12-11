@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Trust Radar — Open Agentic Web</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background: #0b1220; color: #e6edf7; margin: 0; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  .sub { color: #9db2ce; margin-top: 0; }
+  .card { background: #121c30; border: 1px solid #22345a; border-radius: 12px; padding: 16px; margin: 16px 0; }
+  label { display: block; font-size: 14px; color: #9db2ce; margin: 8px 0 4px; }
+  input, button { font: inherit; }
+  input[type="text"], input[type="password"] { width: 100%; box-sizing: border-box; background: #0b1220; color: #e6edf7; border: 1px solid #2b4066; border-radius: 8px; padding: 10px; }
+  button { background: #2563eb; color: white; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; margin-top: 10px; }
+  button.secondary { background: #1e293b; }
+  #log { white-space: pre-wrap; line-height: 1.5; }
+  .score { font-size: 40px; font-weight: 700; }
+  .flag { color: #fca5a5; }
+  .ev { color: #a7f3d0; }
+  .muted { color: #9db2ce; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Agent Trust Radar</h1>
+  <p class="sub">Discover, verify, and run open agent networks in your browser — with a transparent trust score before anything executes.</p>
+
+  <div class="card">
+    <strong>Ask the radar agent</strong>
+    <label for="peer">Peer agent-manifest.json URL</label>
+    <input id="peer" type="text" value="./fixtures/peer-manifest.json">
+    <label for="msg">Message</label>
+    <input id="msg" type="text" value="Check trust for this peer agent site">
+    <button id="ask">Ask</button>
+    <button id="run" class="secondary">Run peer front agent (asks consent)</button>
+    <p class="muted">This site publishes its own <a href="./agent-manifest.json" style="color:#93c5fd">agent-manifest.json</a> and <a href="./network.json" style="color:#93c5fd">network.json</a> — other agent sites can discover and run this network the same way.</p>
+  </div>
+
+  <div class="card">
+    <strong>Trust report</strong>
+    <div id="report"><p class="muted">No peer checked yet.</p></div>
+  </div>
+
+  <div class="card">
+    <strong>Conversation</strong>
+    <div id="log"></div>
+  </div>
+
+  <div class="card">
+    <strong>Model router (optional BYOK)</strong>
+    <p class="muted">Default: local mock router (no key, no cost). Optionally use your own OpenAI-compatible endpoint. Your key stays in this tab and is never sent to peer networks.</p>
+    <label for="endpoint">Endpoint base URL</label>
+    <input id="endpoint" type="text" placeholder="https://api.openai.com/v1">
+    <label for="key">API key</label>
+    <input id="key" type="password" autocomplete="off">
+    <label for="model">Model</label>
+    <input id="model" type="text" placeholder="gpt-4o-mini">
+    <button id="byok" class="secondary">Use my router</button>
+  </div>
+</main>
+
+<script type="module">
+import { AgentRuntime, MockRouter, ByokRouter } from "./runtime.js";
+
+const log = (text) => {
+  document.getElementById("log").textContent += text + "\n\n";
+};
+const network = await (await fetch("./network.json")).json();
+let runtime = new AgentRuntime(network, { router: new MockRouter() });
+log("radar: I can discover a peer agent site, validate it against the Open Agentic Web spec, score its trust with evidence, and — with your consent — run its front agent here in your browser.");
+
+function renderReport(peer) {
+  const el = document.getElementById("report");
+  if (!peer) { el.innerHTML = '<p class="muted">No peer checked yet.</p>'; return; }
+  const t = peer.trust;
+  const ev = t.evidence.map((e) => `<div class="ev">+${e.points} ${e.label}: ${e.detail}</div>`).join("");
+  const flags = t.flags.map((f) => `<div class="flag">Flag: ${f}</div>`).join("");
+  el.innerHTML = `<div class="score">${t.score}/100</div><div>Level: ${t.level} · Valid: ${peer.validation.valid}</div>${ev}${flags}`;
+}
+
+async function handle(runPeer) {
+  const url = new URL(document.getElementById("peer").value, location.href).toString();
+  const msg = document.getElementById("msg").value;
+  try {
+    const result = await runtime.ask(runPeer ? `run peer agent: ${msg}` : msg, {
+      peerManifestUrl: url,
+      consent: async (peer) => window.confirm(
+        `Run peer front agent "${peer.network.metadata?.front_agent ?? "front"}" locally?\nTrust score: ${peer.trust.score}/100 (${peer.trust.level})\nThe peer never receives your API key or private context.`
+      ),
+    });
+    log(`${result.agent}: ${result.reply}`);
+    renderReport(result.peer);
+  } catch (err) {
+    log(`error: ${err.message}`);
+  }
+}
+
+document.getElementById("ask").addEventListener("click", () => handle(false));
+document.getElementById("run").addEventListener("click", () => handle(true));
+document.getElementById("byok").addEventListener("click", () => {
+  const endpoint = document.getElementById("endpoint").value.trim();
+  const apiKey = document.getElementById("key").value.trim();
+  const model = document.getElementById("model").value.trim() || "gpt-4o-mini";
+  if (!endpoint || !apiKey) { log("error: endpoint and API key are required for BYOK"); return; }
+  runtime = new AgentRuntime(network, { router: new ByokRouter({ endpoint, apiKey, model }) });
+  log("radar: BYOK router active for this tab.");
+});
+</script>
+</body>
+</html>
