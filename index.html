@@ -42,6 +42,7 @@
 
   <div class="card">
     <strong>Trust report</strong>
+    <div id="consent" style="display:none;border:2px solid #b58900;border-radius:8px;padding:12px;margin:12px 0"></div>
     <div id="report"><p class="muted">No peer checked yet.</p></div>
   </div>
 
@@ -88,9 +89,13 @@ async function handle(runPeer) {
   try {
     const result = await runtime.ask(runPeer ? `run peer agent: ${msg}` : msg, {
       peerManifestUrl: url,
-      consent: async (peer) => window.confirm(
-        `Run peer front agent "${peer.network.metadata?.front_agent ?? "front"}" locally?\nTrust score: ${peer.trust.score}/100 (${peer.trust.level})\nThe peer never receives your API key or private context.`
-      ),
+      consent: async (peer) => new Promise((resolve) => {
+        const box = document.getElementById("consent");
+        box.innerHTML = `<p><strong>Consent needed.</strong> Run peer front agent "${peer.network.metadata?.front_agent ?? "front"}" locally in your browser? Trust score: ${peer.trust.score}/100 (${peer.trust.level}). The peer never receives your API key or private context.</p><button id="consent-yes">Yes, run peer agent</button> <button id="consent-no">No</button>`;
+        box.style.display = "block";
+        document.getElementById("consent-yes").addEventListener("click", () => { box.style.display = "none"; resolve(true); });
+        document.getElementById("consent-no").addEventListener("click", () => { box.style.display = "none"; resolve(false); });
+      }),
     });
     log(`${result.agent}: ${result.reply}`);
     renderReport(result.peer);
